@@ -1,0 +1,176 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Business Game Val Rosara</title>
+<style>
+:root{--bg:#f4f1ea;--sf:#fff;--tx:#1d2b36;--mu:#5e6b75;--ac:#e8a33d;--tl:#2f8f8a;--bd:#e0d9c8;--up:#1f7a5c;--dn:#b5472b;--hd:#14293a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101c26;--sf:#182a38;--tx:#eef1f3;--mu:#9fb0bc;--bd:#2b4356;--up:#6fd0a6;--dn:#f0937a;--hd:#0b141c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101c26;--sf:#182a38;--tx:#eef1f3;--mu:#9fb0bc;--bd:#2b4356;--up:#6fd0a6;--dn:#f0937a;--hd:#0b141c;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1020px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:0}h2{font-size:17px;margin:22px 0 8px}
+.hd{background:var(--hd);color:#f4f1ea;border-radius:14px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between}
+.hd small{color:#c9d3da}.cd{font:700 26px ui-monospace,monospace;color:var(--ac)}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.c{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:12px}
+.c b{display:block;font-size:22px}.c span{color:var(--mu);font-size:12px}
+label{display:block;font-size:13px;color:var(--mu);margin-bottom:3px}
+select,input[type=range]{width:100%}select{padding:8px;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);font-size:15px}
+button{background:var(--ac);color:#1d2b36;border:0;border-radius:10px;padding:11px 16px;font-weight:700;font-size:15px;cursor:pointer}
+button.s{background:var(--sf);color:var(--tx);border:1px solid var(--bd)}button:disabled{opacity:.45;cursor:default}
+.w{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 9px;border-bottom:1px solid var(--bd);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{color:var(--mu);font-weight:600}
+.me{background:rgba(232,163,61,.18)}.up{color:var(--up)}.dn{color:var(--dn)}.ev{border-left:4px solid var(--tl)}.sh{border-left:4px solid var(--dn)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+</style><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script></head><body><main><div id="top"></div><div id="frm"></div><div id="res"></div></main>
+<script>
+"use strict";
+/* ===== CONFIGURAZIONE (da compilare, vedi guida) ===== */
+const FB={apiKey:"AIzaSyDw5igW3mXlAIC7UTz32O6hQxtTXLggWvA",authDomain:"valrosara-game.firebaseapp.com",projectId:"valrosara-game",appId:"1:1055015058444:web:5f130debc0c6ddee298229"};
+const PINH="70546bc48c21bdaa568c0f2e85e3670f3fd91f1873b3069467f02fb878acf05b";/* hash del PIN docente */
+const CODEH={A:"7d35212e410d1a9b96e4b6724c45ae9c1ad947b39b9e0745f4bc2206e13a876b",B:"fca4d71ef5f16c9e84dc8feabb0c85c676cad12b638c57656058e545ff420edf",C:"6a48f97509801a7110eafbba67dcfa896008b7365b635991e8a790995083f138"};/* hash dei codici squadra */
+/* ===================================================== */
+const NAMES={A:"Hotel Cima Bianca",B:"Hotel Pian dei Larici",C:"Hotel Torre Rosa"},KEYS=["A","B","C"],H=50,MIN12=12*60000;
+const MS=["Dicembre","Gennaio","Febbraio","Marzo","Giugno","Luglio","Agosto","Settembre"];
+const B=[[.61,212,31,1,.56,9500,97500,13000,5500],[.55,182,31,1,.54,8500,96500,14000,5000],[.75,222,28,1,.52,9000,100500,13500,5000],[.58,190,31,1,.54,8000,94000,11000,5000],[.42,156,30,0,.62,6500,71000,6800,6000],[.72,202,31,0,.60,7500,94000,7800,6000],[.90,242,31,0,.58,8000,102500,8300,6000],[.55,166,30,0,.62,6500,83000,6800,5500]].map(r=>({o:r[0],a:r[1],d:r[2],w:r[3],t:r[4],m:r[5],p:r[6],e:r[7],mn:r[8]}));
+const ANN=[["Mercatino di Natale e Capodanno in quota",.08],["Coppa Europa di sci",.07],["Settimana bianca delle scuole",.10],["Pasqua e fine stagione sciistica",.04],["Trail Val Rosara",.08],["Festival musicale Rosara Sound",.07],["Ferragosto e Sagra della Rosara",.06],["Settimana del gusto trentino",.05]];
+const SH=[["Poca neve",-.12,.05,1],["Nevicate abbondanti",.06,.10,1],["Strada chiusa per frana",-.15,0,2],["Picco prezzo energia",0,.25,2],["Ondata di caldo in pianura",.06,0,0],["Maltempo prolungato",-.10,0,0],["Recensione virale negativa",-.05,0,2],["Contenuto virale positivo",.07,0,2],["Sciopero trasporti",-.08,0,2],["Gruppo last minute",.05,0,2]];
+const PR=[["Nessuna",0,0,0,0],["Early booking",.08,.3,.02,300],["Last minute",.12,.2,.03,300],["7 notti = 6",.14,.15,.02,200],["Pacchetto benessere",.06,.25,.03,500]];
+const DG=[["D0 · 0 €",0,.06],["D1 · 3.000 €",3000,.03],["D2 · 6.000 €",6000,0],["D3 · 10.000 €",10000,-.03],["D4 · 15.000 €",15000,-.06]];
+const QL=[["Q1 · 0 €",0,-.2],["Q2 · 1.000 €",1000,-.08],["Q3 · 2.500 €",2500,0],["Q4 · 5.000 €",5000,.08],["Q5 · 9.000 €",9000,.12]];
+const FD=[["Base",.28,.9,-.03],["Standard",.32,1,0],["Premium",.41,1.08,.015],["Km0 locale",.39,1.06,.015]];
+const CT=[["Stagionale interno",3100,.02,2],["A chiamata / extra",3300,-.02,-2],["Esternalizzato",3000,-.04,0]];
+const MN=[["Bassa · 2.500 €",2500,-2.5,.08],["Media · 5.000 €",5000,0,.02],["Alta · 9.500 €",9500,1.5,.005]];
+const EN=[["Contratto fisso",.28],["Indicizzato",.25]];
+const CS=[["Livello 1 · 0 €",0,0],["Livello 2 · 400 €",.04,400],["Livello 3 · 900 €",.08,900]];
+const BN=[["Ridotto · 4.000 €",4000,5,-.04,.95],["Standard · 8.000 €",8000,9.5,0,1],["Esteso · 14.500 €",14500,12.5,.03,1.1]];
+const DEF={p:0,pr:0,dg:2,q:2,fd:1,og:0,ct:0,mn:1,en:0,cs:0,bn:1};
+const f=v=>Math.round(v).toLocaleString("it-IT"),pc=v=>(v*100).toFixed(1).replace(".",",")+"%",cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+function sim(d,s,i,c){const b=B[i],w=b.w,p=d.p/100,pr=PR[d.pr],dg=DG[d.dg],q=QL[d.q],fo=FD[d.fd],ct=CT[d.ct],mn=MN[d.mn],cs=CS[d.cs],bn=BN[d.bn];
+ const reg=b.o<.55?0:b.o>.82?2:1,e=(p<0?[-1.6,-.9,-.5]:[-2,-1.5,-.6])[reg];let m=Math.pow(1+p,e);if(p<0&&m>1)m=1+(m-1)*(1-.3*Math.min(1,-p/.1));
+ m*=Math.pow(1+c.op,.4)*(1+pr[3]*[1.5,1,.25][reg])*(1+fo[3])*(1+bn[3])*(1+c.dom)*(1+(d.q-2)*.008)*(1+(d.og<0?.4:.15)*d.og/100)*Math.max(.5,1+(s.rep-8.6)*.07+(s.nt-55)/10*.03+(s.st-80)*.004);
+ const occ=Math.min(.98,b.o*m),n=H*b.d*occ,adr=b.a*(1+p)*(1-pr[1]*pr[2]),rc=n*adr,fb=n*1.9*(w?34:29)*fo[2],be=n*((w?11:8)*bn[2]/9.5+(w?4:3)),tot=rc+fb+be;
+ const ota=cl(b.t+dg[2],0,1),pe=d.en?.25*(1+c.en):.28,enf=pe/.28*(1-cs[1])*bn[4];
+ const L={comm:rc*ota*.17,food:fb*fo[1],altri:tot*.09+n*22+Math.max(0,occ-.85)*H*b.d*18,mk:b.m+dg[1]-6000,per:b.p*(1+d.og/100)*ct[1]/3100*(d.ct===1?.6+.4*occ/b.o:1),
+  ene:b.e*enf*(.7+.3*n/(H*b.d*b.o))+cs[2],man:b.mn+mn[1]-5000,extra:pr[4]+q[1]-2500+bn[1]-8000,guasto:Math.random()<Math.min(.6,mn[3]*(1+Math.max(0,80-s.st)/20))?14000:0};
+ const eb=tot-Object.values(L).reduce((x,y)=>x+y,0),car=occ/b.o/(1+d.og/100);
+ return{occ,adr,n,disp:H*b.d,tot,eb,rc,fb,be,L,st:{rep:cl(s.rep+q[2]+ct[2]+(d.og<0?2:.5)*d.og/100-Math.max(0,car-1.15)*1.5,6,10),nt:cl(s.nt+12*(1-Math.exp(-dg[1]/6000))-12*(1-Math.exp(-1))+(55-s.nt)*.1,0,100),st:cl(s.st+mn[2],0,100),cl:cl(s.cl+ct[3]+d.og/100*20-(car>1.15?3:0),0,100)}};}
+let C=[],DI=[],db=null,isT=false,team=null,viewAs=null,testMode=false,ENT={},G=null,T={},D={},dec={...DEF},lastKey="",armed=false,shockSel=-1;
+try{team=localStorage.getItem("bgteam")}catch(e){}
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function sha(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(t).trim()));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+let dl=false;function listenD(){if(dl||!db)return;dl=true;db.collection("decisions").onSnapshot(q=>{D={};DI=[];q.docs.forEach(x=>{const v=x.data();DI.push(x.id);if(v.team&&(!D[v.team]||v.at>D[v.team].at))D[v.team]=v});render()})}
+function hashTool(){document.body.innerHTML='<main><h1>Calcolo hash</h1><p>Scrivi un PIN o un codice squadra (in maiuscolo) e copia l’hash nella configurazione.</p><input id="t" style="padding:9px;width:100%;box-sizing:border-box"><p id="o" style="word-break:break-all;font-family:monospace"></p></main>';$("#t").oninput=async e=>{$("#o").textContent=await sha(e.target.value)}}
+(async()=>{if(location.hash==="#hash")return hashTool();
+ if(FB.apiKey!=="INCOLLA"){try{firebase.initializeApp(FB);db=firebase.firestore();isT=sessionStorage.getItem("bgt")==="1"}catch(e){}}
+ render();if(!db)return;
+ db.doc("game/state").onSnapshot(s=>{G=s.exists?s.data():null;render()});
+ db.doc("game/comp").onSnapshot(s=>{C=s.exists?(s.data().r||[]):[];render()});
+ KEYS.forEach(k=>db.doc("teams/"+k).onSnapshot(s=>{T[k]=s.exists?s.data():null;render()}));
+ if(isT)listenD();
+})();
+function opts(a,i,off=0){return a.map((x,j)=>`<option value="${j}"${j===i?" selected":""}>${esc(x[0])}</option>`).join("")}
+const Q=[[0,3,"Inverno"],[4,7,"Estate"]],INI={rep:8.6,nt:55,st:80,cl:70};
+const sub=(h,a,b)=>(h||[]).filter(x=>x.r>=a&&x.r<=b),sEb=h=>h.reduce((x,y)=>x+y.eb,0),sOc=h=>h.reduce((x,y)=>x+y.n,0)/(h.reduce((x,y)=>x+y.disp,0)||1),sg=v=>(v>0?"+":"")+v;
+const ar=(d,u)=>Math.abs(d)<.0005?"":`<small class="${d>0?"up":"dn"}"> ${d>0?"▲":"▼"} ${u(Math.abs(d))}</small>`;
+function ranking(a,b,key){return KEYS.filter(k=>sub(T[k]&&T[k].h,a,b).length).map(k=>{const h=sub(T[k].h,a,b);return{k,v:key==="eb"?sEb(h):sOc(h)}}).sort((x,y)=>y.v-x.v)}
+function rank(a,b,key,label,fmt){const l=ranking(a,b,key);return `<div class="w"><table><tr><th>#</th><th>Hotel</th><th>${label}</th></tr>${l.map((x,i)=>`<tr class="${x.k===team?"me":""}"><td>${i+1}</td><td>${esc(NAMES[x.k])}</td><td>${fmt(x.v)}</td></tr>`).join("")||'<tr><td colspan="3">Nessun risultato ancora</td></tr>'}</table></div>`}
+function done(a,b){return KEYS.every(k=>sub(T[k]&&T[k].h,a,b).length===b-a+1)}
+function blk(a,b,name){if(!KEYS.some(k=>sub(T[k]&&T[k].h,a,b).length))return"";const fin=done(a,b),le=ranking(a,b,"eb"),lo=ranking(a,b,"oc");
+ return `<h2>Classifica ${name}${fin?" (finale)":" (cumulata)"}</h2><div class="g" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))"><div><b>EBITDA cumulato (€)</b>${rank(a,b,"eb","EBITDA",f)}</div><div><b>Occupazione cumulata</b>${rank(a,b,"oc","Occupazione",pc)}</div></div>${fin?`<div class="c ev" style="margin-top:8px">Vincitori ${name.toLowerCase()}: EBITDA <b style="font-size:15px;display:inline">${esc(NAMES[le[0].k])}</b> · occupazione <b style="font-size:15px;display:inline">${esc(NAMES[lo[0].k])}</b></div>`:""}`}
+function board(){return blk(4,7,"estate")+blk(0,3,"inverno")+(KEYS.some(k=>sub(T[k]&&T[k].h,4,7).length)?blk(0,7,"complessiva"):"")}
+function stCards(s,k){const h=(T[k]&&T[k].h)||[],p=h.length?(h.length>1&&h[h.length-2].st?h[h.length-2].st:INI):null;
+ return `<div class="g">${[["Reputazione","rep",1],["Notorietà digitale","nt",0],["Stato struttura","st",0],["Clima del personale","cl",0]].map(([l,key,dc])=>{const F=v=>dc?v.toFixed(2).replace(".",","):String(Math.round(v)),d=p?s[key]-p[key]:0;return `<div class="c"><span>${l}</span><b>${F(s[key])}${Math.abs(d)>=(dc?.005:.5)?`<small class="${d>0?"up":"dn"}"> ${d>0?"▲":"▼"} ${F(Math.abs(d))}</small>`:""}</b></div>`}).join("")}</div>`}
+function where(k){const h=(T[k]&&T[k].h)||[];if(!h.length||!G)return"";const cur=Q.find(x=>G.round>=x[0]&&G.round<=x[1]),rs=sub(h,cur[0],cur[1]),r=h[h.length-1],pv=h[h.length-2];let body;
+ if(!rs.length)body=`<p>Inizia l’estate: le classifiche ripartono da zero. Reputazione, notorietà, struttura e clima restano quelli di fine inverno.</p>`;
+ else{const mk=(key,fmt)=>{const l=ranking(cur[0],cur[1],key),i=l.findIndex(x=>x.k===k),me=l[i].v;return i===0?(l.length>1?`1° · +${fmt(me-l[1].v)} sul 2°`:"1°"):`${i+1}° · -${fmt(l[0].v-me)} dal 1°`},left=cur[1]-G.round+(G.status==="closed"?0:1);
+  body=`<div class="g" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))"><div class="c"><span>EBITDA cumulato ${cur[2].toLowerCase()}</span><b>${mk("eb",x=>f(x)+" €")}</b></div><div class="c"><span>Occupazione cumulata</span><b>${mk("oc",x=>(x*100).toFixed(1).replace(".",",")+" pt")}</b></div><div class="c"><span>EBITDA di ${MS[r.r]}</span><b>${f(r.eb)} €${pv&&pv.r>=cur[0]?ar(r.eb-pv.eb,x=>f(x)):""}</b></div><div class="c"><span>Occupazione di ${MS[r.r]}</span><b>${pc(r.occ)}${pv&&pv.r>=cur[0]?ar((r.occ-pv.occ)*100,x=>x.toFixed(1).replace(".",",")+" pt"):""}</b></div></div><p style="color:var(--mu);font-size:13px">Manche rimaste nel quadrimestre${G.status==="closed"?"":", compresa questa"}: ${left}.</p>`}
+ let dr="";if(r.d){const d=r.d;dr=`<h2 style="font-size:15px">Decisioni di ${MS[r.r]}</h2><div class="row">${[`Prezzo ${sg(d.p)}%`,PR[d.pr][0],DG[d.dg][0],QL[d.q][0],FD[d.fd][0],`Organico ${sg(d.og)}%`,CT[d.ct][0],MN[d.mn][0],EN[d.en][0],CS[d.cs][0],BN[d.bn][0]].map(x=>`<span class="c" style="padding:4px 9px;font-size:13px">${esc(x)}</span>`).join("")}</div>`}
+ return `<h2>Dove siamo</h2>${body}${dr}`}
+const CP=[["Dolomiti Palace",1.30,.04,.02],["Miramonti Family",.68,.06,.08],["Nordik Design",1.18,0,-.10]];
+const cAdr=(i,ev)=>CP.map(c=>B[i].a*c[1]*(1+.4*ev)),cOcc=(i,ev)=>CP.map(c=>Math.min(.98,Math.max(.2,(B[i].o+(B[i].w?c[2]:c[3]))*(1+ev))));
+function mkt(k){if(!G)return"";const h=(T[k]&&T[k].h)||[],op=G.status==="open",lm=op?G.round-1:G.round,mine=h.find(x=>x.r===lm),cm=C[lm],la=cAdr(G.round,ANN[G.round][1]),mm=lm>=0?MS[lm].toLowerCase():"—";
+ const row=(n,l,o,a,me)=>`<tr class="${me?"me":""}"><td>${esc(n)}</td>${op?`<td>${l}</td>`:""}<td>${o}</td><td>${a}</td></tr>`;
+ return `<h2>Il mercato</h2><div class="w"><table><tr><th>Hotel</th>${op?`<th>Listino ${MS[G.round].toLowerCase()} (€)</th>`:""}<th>Occupazione ${mm}</th><th>ADR ${mm} (€)</th></tr>${row("Il tuo hotel",f(B[G.round].a),mine?pc(mine.occ):"—",mine?f(mine.adr):"—",1)}${CP.map((c,j)=>row(c[0],f(la[j]),cm&&cm.occ?pc(cm.occ[j]):"—",cm&&cm.adr?f(cm.adr[j]):"—",0)).join("")}</table></div><p style="color:var(--mu);font-size:13px">Per il tuo hotel il listino è il prezzo di partenza, prima delle tue scelte.</p>`}
+function why(k){const h=(T[k]&&T[k].h)||[];if(!h.length)return"";const r=h[h.length-1];if(!r.d||r.op===undefined||!r.st)return"";
+ const pv=h.length>1&&h[h.length-2].st?h[h.length-2].st:INI,i=r.r,ann=ANN[i][1],rr=Math.random;Math.random=()=>1;let e0,e1,e2;
+ try{e0=sim(r.d,pv,i,{dom:ann,en:0,op:0});e1=sim(r.d,pv,i,{dom:ann+r.sd,en:r.se,op:0});e2=sim(r.d,pv,i,{dom:ann+r.sd,en:r.se,op:r.op})}finally{Math.random=rr}
+ const dS=e1.eb-e0.eb,dO=e2.eb-e1.eb,dG=-r.L.guasto,inside=Math.abs(r.eb-e0.eb)<=e0.tot*.025,dm=(r.st.rep-pv.rep)*.06+(r.st.nt-pv.nt)/10*.03;
+ const row=(l,v)=>`<tr><td>${l}</td><td class="${v<-.5?"dn":v>.5?"up":""}">${v>.5?"+":""}${f(v)}</td></tr>`;
+ return `<h2>Perché è andata così</h2><div class="w"><table><tr><th>EBITDA di ${MS[i]}</th><th>€</th></tr><tr><td>Stima (la tua decisione, senza imprevisti)</td><td>${f(e0.eb)}</td></tr>${row("Imprevisto: "+(r.sh||"nessuno"),dS)}${row("Prezzi degli altri hotel",dO)}${row("Guasti",dG)}<tr><td><b>Risultato reale</b></td><td><b>${f(r.eb)}</b></td></tr></table></div><p style="color:var(--mu);font-size:13px">Occupazione: stimata ${pc(e0.occ)}, reale ${pc(r.occ)}. ${inside?"Il risultato è dentro l’intervallo della stima.":"Il risultato è fuori dall’intervallo della stima."} Effetto atteso sulla domanda del mese dopo (reputazione e notorietà): ${dm>=0?"+":""}${(dm*100).toFixed(1).replace(".",",")}%.</p>`}
+let repSel=-1;
+const RQ=[[0,3,"Inverno"],[4,7,"Estate"],[0,7,"Complessivo"]],COL=["#2f8f8a","#e8a33d","#8b7fd8"],av=(h,g)=>h.length?h.reduce((x,y)=>x+g(y),0)/h.length:0,sm=(h,g)=>h.reduce((x,y)=>x+g(y),0);
+function lc(ser,labs,fmt){const W=600,Hh=220,L=58,R=12,Tp=14,Bt=30,all=ser.flatMap(s=>s.v.filter(x=>x!=null)),mn=Math.min(0,...all),mx=Math.max(...all,1),X=i=>L+(labs.length>1?i*(W-L-R)/(labs.length-1):0),Y=v=>Tp+(Hh-Tp-Bt)*(1-(v-mn)/((mx-mn)||1));let g="";
+ for(let t=0;t<=4;t++){const v=mn+(mx-mn)*t/4,y=Y(v);g+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="currentColor" opacity=".18"/><text x="${L-6}" y="${y+4}" text-anchor="end" font-size="11" fill="currentColor">${fmt(v)}</text>`}
+ labs.forEach((l,i)=>g+=`<text x="${X(i)}" y="${Hh-10}" text-anchor="middle" font-size="11" fill="currentColor">${l}</text>`);
+ ser.forEach(s=>{const pts=s.v.map((v,i)=>v==null?null:[X(i),Y(v)]).filter(Boolean);g+=`<polyline fill="none" stroke="${s.c}" stroke-width="2.5" points="${pts.map(p=>p.join(",")).join(" ")}"/>`+pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="${s.c}"/>`).join("")});
+ return `<div class="w"><svg viewBox="0 0 ${W} ${Hh}" style="width:100%;min-width:420px;color:var(--mu)" role="img">${g}</svg></div><div class="row">${ser.map(s=>`<span><i style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${s.c};margin-right:5px"></i>${esc(s.n)}</span>`).join("")}</div>`}
+function report(j){const[a,b,name]=RQ[j],ks=KEYS.filter(k=>sub(T[k]&&T[k].h,a,b).length);if(!ks.length)return"";const fin=done(a,b),H=k=>sub(T[k].h,a,b),labs=Array.from({length:b-a+1},(_,i)=>MS[a+i].slice(0,3));
+ const S=ks.map(k=>{const h=H(k),tot=sm(h,x=>x.tot),n=sm(h,x=>x.n),dp=sm(h,x=>x.disp),rc=sm(h,x=>x.rc),eb=sm(h,x=>x.eb);return{k,h,tot,eb,occ:n/dp,adr:rc/n,rv:rc/dp,per:sm(h,x=>x.L.per)/tot,mk:sm(h,x=>x.L.mk)/tot,best:h.reduce((x,y)=>y.eb>x.eb?y:x),worst:h.reduce((x,y)=>y.eb<x.eb?y:x),st:h[h.length-1].st||INI,
+  pp:av(h,x=>(x.d||DEF).p),dg:av(h,x=>(x.d||DEF).dg),ql:av(h,x=>(x.d||DEF).q+1),og:av(h,x=>(x.d||DEF).og),mb:h.filter(x=>x.d&&x.d.mn===0).length,qb:h.filter(x=>x.d&&x.d.q<=1).length}});
+ const n1=v=>v.toFixed(1).replace(".",","),tb=(hd,rows)=>`<div class="w"><table><tr>${hd.map((x,i)=>`<th>${x}</th>`).join("")}</tr>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join("")}</tr>`).join("")}</table></div>`;
+ const cum=(g,d)=>S.map(x=>{let c=0,cd=0;return{n:NAMES[x.k],c:COL[KEYS.indexOf(x.k)],v:labs.map((_,i)=>{const e=x.h.find(y=>y.r===a+i);if(!e)return null;c+=g(e);cd+=d?d(e):0;return d?c/cd:c})}});
+ const le=ranking(a,b,"eb"),lo=ranking(a,b,"oc"),gb=S.reduce((x,y)=>y.best.eb>x.best.eb?y:x),sh=[...new Set(S[0].h.filter(x=>x.sh).map(x=>MS[x.r]+": "+x.sh))],cuts=S.filter(x=>x.mb+x.qb>=2);
+ const bl=[`Primo in EBITDA: <b>${esc(NAMES[le[0].k])}</b> (${f(le[0].v)} €), primo in occupazione: <b>${esc(NAMES[lo[0].k])}</b> (${pc(lo[0].v)}).`,le[0].k===lo[0].k?"Lo stesso hotel guida entrambe le classifiche: chiedete come ha tenuto insieme prezzo e riempimento.":"Le due classifiche hanno vincitori diversi: chiedete ai team cosa hanno scelto tra prezzo e volume.",
+  `Distanza tra primo e ultimo in EBITDA: ${f(le[0].v-le[le.length-1].v)} €.`,`Miglior mese del periodo: ${esc(NAMES[gb.k])} a ${MS[gb.best.r]} con ${f(gb.best.eb)} €.`,sh.length?`Imprevisti: ${esc(sh.join("; "))}.`:"Nessun imprevisto nel periodo.",
+  ...cuts.map(x=>`${esc(NAMES[x.k])} ha ridotto qualità o manutenzione in ${x.mb+x.qb} scelte: guardate reputazione (${x.st.rep.toFixed(2).replace(".",",")}) e struttura (${Math.round(x.st.st)}).`)];
+ return `<div class="c ev" style="margin-top:10px"><b style="font-size:17px">Report ${name.toLowerCase()}</b> ${fin?"(periodo concluso)":"(periodo in corso: dati parziali)"}</div>
+ <h2>Indicatori del periodo</h2>${tb(["Hotel","Ricavi €","EBITDA €","EBITDA %","Occupazione","ADR €","RevPAR €","Personale %","Marketing %"],S.map(x=>[esc(NAMES[x.k]),f(x.tot),f(x.eb),pc(x.eb/x.tot),pc(x.occ),f(x.adr),f(x.rv),pc(x.per),pc(x.mk)]))}
+ <h2>EBITDA cumulato</h2>${lc(cum(x=>x.eb),labs,v=>Math.round(v/1000)+"k")}<h2>Occupazione cumulata</h2>${lc(cum(x=>x.n,x=>x.disp),labs,v=>Math.round(v*100)+"%")}
+ <h2>Miglior e peggior mese</h2>${tb(["Hotel","Miglior mese","EBITDA €","Peggior mese","EBITDA €"],S.map(x=>[esc(NAMES[x.k]),MS[x.best.r],f(x.best.eb),MS[x.worst.r],f(x.worst.eb)]))}
+ <h2>Strategie a confronto</h2>${tb(["Hotel","Prezzo medio","Digital (0-4)","Qualità (1-5)","Organico medio","Mesi manut. bassa","Mesi qualità bassa"],S.map(x=>[esc(NAMES[x.k]),(x.pp>0?"+":"")+n1(x.pp)+"%",n1(x.dg),n1(x.ql),(x.og>0?"+":"")+n1(x.og)+"%",x.mb,x.qb]))}
+ <h2>Stato finale degli hotel</h2>${tb(["Hotel","Reputazione","Notorietà","Struttura","Clima"],S.map(x=>[esc(NAMES[x.k]),x.st.rep.toFixed(2).replace(".",","),Math.round(x.st.nt),Math.round(x.st.st),Math.round(x.st.cl)]))}
+ <h2>Spunti per il debrief</h2><ul style="margin:0;padding-left:20px">${bl.map(x=>`<li>${x}</li>`).join("")}</ul>`}
+function repBtns(){const bs=RQ.map((x,j)=>KEYS.some(k=>sub(T[k]&&T[k].h,x[0],x[1]).length)?`<button class="${repSel===j?"":"s"}" data-r="${j}">Report ${x[2].toLowerCase()}${done(x[0],x[1])?" ✓":""}</button>`:"").join("");return bs?`<h2>Report per il debrief</h2><div class="row">${bs}</div>${repSel>=0?report(repSel):""}`:""}
+function results(k){const h=T[k]&&T[k].h;if(!h||!h.length)return"";const r=h[h.length-1],L=r.L;
+ return `<h2>Risultato di ${MS[r.r]}</h2>${r.sh?`<div class="c sh">Imprevisto: <b style="font-size:16px;display:inline">${esc(r.sh)}</b></div>`:""}<div class="g"><div class="c"><span>Occupazione</span><b>${pc(r.occ)}</b></div><div class="c"><span>ADR</span><b>${f(r.adr)} €</b></div><div class="c"><span>Ricavi</span><b>${f(r.tot)} €</b></div><div class="c"><span>EBITDA</span><b class="${r.eb<0?"dn":"up"}">${f(r.eb)} €</b></div><div class="c"><span>EBITDA %</span><b>${pc(r.eb/r.tot)}</b></div></div>
+ ${why(k)}<div class="w"><table><tr><th>Conto del mese</th><th>€</th></tr><tr><td>Ricavi camere</td><td>${f(r.rc)}</td></tr><tr><td>Ricavi F&amp;B</td><td>${f(r.fb)}</td></tr><tr><td>Benessere e altri ricavi</td><td>${f(r.be)}</td></tr>${[["comm","Commissioni OTA"],["food","Food cost"],["per","Personale"],["mk","Marketing"],["ene","Energia"],["man","Manutenzione"],["extra","Altri costi delle leve"],["altri","Altri costi di gestione"],["guasto","Guasti"]].map(x=>`<tr><td>${x[1]}</td><td>-${f(L[x[0]])}</td></tr>`).join("")}</table></div>
+ <h2>Storico</h2><div class="w"><table><tr><th>Mese</th><th>Occ.</th><th>ADR</th><th>Ricavi</th><th>EBITDA</th></tr>${h.map(x=>`<tr><td>${MS[x.r]}</td><td>${pc(x.occ)}</td><td>${f(x.adr)}</td><td>${f(x.tot)}</td><td>${f(x.eb)}</td></tr>`).join("")}</table></div>`}
+function sel(id,lab,a,i){return `<div><label>${lab}</label><select data-k="${id}">${opts(a,i)}</select></div>`}
+function rng(id,lab,mn,mx,st,v){return `<div><label>${lab}: <b id="o_${id}">${v>0?"+":""}${v}%</b></label><input type="range" data-k="${id}" min="${mn}" max="${mx}" step="${st}" value="${v}"></div>`}
+function est(){const e=$("#est");if(!e)return;if(!G||G.status!=="open"||!T[team]||!T[team].st){e.innerHTML="";return}const s=T[team].st,i=G.round,c={dom:ANN[i][1],en:0,op:0},rr=Math.random;Math.random=()=>1;let a,b;try{a=sim(dec,s,i,c);b=sim(DEF,s,i,c)}finally{Math.random=rr}
+ const m=a.tot*.025,d=a.eb-b.eb;
+ e.innerHTML=`<h2>Stima della decisione</h2><div class="g" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))"><div class="c"><span>Occupazione</span><b>${pc(Math.max(0,a.occ-.03))} – ${pc(Math.min(.98,a.occ+.03))}</b></div><div class="c"><span>Ricavi (€)</span><b>${f(a.tot*.96)} – ${f(a.tot*1.04)}</b></div><div class="c"><span>EBITDA (€)</span><b>${f(a.eb-m)} – ${f(a.eb+m)}</b></div><div class="c"><span>EBITDA rispetto a non cambiare nulla</span><b class="${d<0?"dn":"up"}">${d>=0?"+":""}${f(d)} €</b></div></div><p style="color:var(--mu);font-size:13px">È una stima di partenza: non include imprevisti, mosse degli altri hotel, guasti ed effetti nei mesi successivi (reputazione, notorietà, struttura, clima del personale).</p>`}
+function form(){const ok=G&&G.status==="open";const sub=D&&0;
+ $("#frm").innerHTML=`<h2>Le tue decisioni per ${MS[G.round]}</h2><div class="g" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">${rng("p","Prezzo",-20,20,5,dec.p)}${sel("pr","Promozione",PR,dec.pr)}${sel("dg","Digital marketing",DG,dec.dg)}${sel("q","Qualità del servizio",QL,dec.q)}${sel("fd","Food & drink",FD,dec.fd)}${rng("og","Organico",-20,20,10,dec.og)}${sel("ct","Contratto prevalente",CT,dec.ct)}${sel("mn","Manutenzione",MN,dec.mn)}${sel("en","Energia: contratto",EN,dec.en)}${sel("cs","Energia: consumi",CS,dec.cs)}${sel("bn","Centro benessere",BN,dec.bn)}</div><div id="est"></div><div class="row"><button id="send"${ok?"":" disabled"}>Invia decisione</button><span id="msg" style="color:var(--mu)">${ok?"Puoi modificare fino alla chiusura della manche.":"La manche è chiusa."}</span></div>`;
+ $("#frm").querySelectorAll("[data-k]").forEach(e=>e.onchange=e.oninput=()=>{dec[e.dataset.k]=+e.value;const o=$("#o_"+e.dataset.k);if(o)o.textContent=(+e.value>0?"+":"")+e.value+"%";est()});
+ est();const b=$("#send");if(b)b.onclick=async()=>{try{await db.doc("decisions/"+team).set({team,round:G.round,d:{...dec},at:Date.now()});$("#msg").textContent="Decisione inviata."}catch(e){$("#msg").textContent="Invio non riuscito: controlla la connessione."}}}
+function render(){const top=$("#top");
+ if(!db){top.innerHTML=`<div class="hd"><h1>Business Game Val Rosara</h1></div><p>Configurazione mancante: collega il gioco al database seguendo la guida.</p>`;return}
+ if(isT&&!viewAs)return teacher();if(isT)team=viewAs;
+ if(!team||!NAMES[team]){if($("#cod"))return;top.innerHTML=`<div class="hd"><h1>Business Game Val Rosara</h1></div><h2>Scegli il tuo hotel</h2><div class="row"><input id="cod" placeholder="Codice squadra" autocomplete="off" style="padding:9px;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--tx)"></div><div class="row">${KEYS.map(k=>`<button data-t="${k}">${NAMES[k]}</button>`).join("")}</div><p id="err" class="dn"></p><h2>Accesso docente</h2><div class="row"><input id="pin" type="password" placeholder="PIN docente" style="padding:9px;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--tx)"><button class="s" id="pb">Entra</button></div>`;
+ top.querySelectorAll("[data-t]").forEach(b=>b.onclick=async()=>{const k=b.dataset.t;if(await sha(($("#cod").value||"").toUpperCase())!==CODEH[k]){$("#err").textContent="Codice squadra non valido per questo hotel.";return}team=k;try{localStorage.setItem("bgteam",team)}catch(e){}lastKey="";render()});
+ $("#pb").onclick=async()=>{if(await sha($("#pin").value)===PINH){isT=true;try{sessionStorage.setItem("bgt","1")}catch(e){}listenD();render()}else $("#err").textContent="PIN non valido."};
+ $("#frm").innerHTML="";$("#res").innerHTML="";return}
+ const s=T[team]&&T[team].st;
+ if(!G||!s){top.innerHTML=`<div class="hd"><h1>${esc(NAMES[team])}</h1></div><p>In attesa che il docente avvii il gioco.</p>`;$("#frm").innerHTML="";return}
+ const an=ANN[G.round],st=G.status;
+ top.innerHTML=`<div class="hd"><div><h1>${esc(NAMES[team])}</h1><small>Manche ${G.round+1} di 8 · ${MS[G.round]} · ${st==="open"?"decisioni aperte":st==="closed"?"manche chiusa":"gioco concluso"}</small></div></div>
+ ${isT?'<div class="row"><button class="s" id="bk">← Consolle del docente</button></div>':""}<h2>Stato dell’hotel</h2>${stCards(s,team)}${where(team)}${mkt(team)}
+ ${st!=="done"?`<div class="c ev" style="margin-top:10px">Evento annunciato dall’APT: <b style="font-size:16px;display:inline">${an[0]}</b> (domanda ${an[1]>0?"+":""}${Math.round(an[1]*100)}%)</div>`:""}`;
+ const bk=$("#bk");if(bk)bk.onclick=()=>{viewAs=null;lastKey="";render()};const key=team+"|"+G.round+"|"+st;if(key!==lastKey){lastKey=key;if(st==="done")$("#frm").innerHTML="";else form()}
+ $("#res").innerHTML=results(team)+board()}
+function rndDec(){const r=n=>Math.floor(Math.random()*n);return{p:5*(r(5)-2),pr:r(5),dg:r(5),q:r(5),fd:r(4),og:10*(r(3)-1),ct:r(3),mn:r(3),en:r(2),cs:r(3),bn:r(3)}}
+async function start(){const st={rep:8.6,nt:55,st:80,cl:70};for(const k of KEYS)await db.doc("teams/"+k).set({st,h:[]});await db.doc("game/state").set({round:0,status:"open",deadline:Date.now()+MIN12,shock:null})}
+async function close(){const sh=shockSel>=0?SH[shockSel]:null,i=G.round,ctx={dom:ANN[i][1]+(sh?sh[1]:0),en:sh?sh[2]:0},dd={};
+ KEYS.forEach(k=>dd[k]=D[k]&&D[k].round===i?D[k].d:testMode?rndDec():{...DEF});
+ for(const k of KEYS){const o=KEYS.filter(x=>x!==k).reduce((a,x)=>a+dd[x].p/100,0)/2,r=sim(dd[k],T[k].st,i,{...ctx,op:o});
+  await db.doc("teams/"+k).set({st:r.st,h:[...(T[k].h||[]),{r:i,occ:r.occ,adr:r.adr,n:r.n,disp:r.disp,tot:r.tot,eb:r.eb,rc:r.rc,fb:r.fb,be:r.be,L:r.L,sh:sh?sh[0]:"",d:dd[k],st:r.st,op:o,sd:sh?sh[1]:0,se:sh?sh[2]:0}]})}
+ {const nr=Array.from({length:i},(_,j)=>C[j]||null);nr[i]={adr:cAdr(i,ctx.dom),occ:cOcc(i,ctx.dom)};await db.doc("game/comp").set({r:nr})}
+ await db.doc("game/state").update({status:"closed",shock:sh?sh[0]:null})}
+async function next(){shockSel=-1;if(G.round>=7)await db.doc("game/state").update({status:"done"});else await db.doc("game/state").set({round:G.round+1,status:"open",deadline:Date.now()+MIN12,shock:null})}
+function teacher(){const top=$("#top");$("#frm").innerHTML="";
+ if(!G){top.innerHTML=`<div class="hd"><h1>Consolle del docente</h1></div><p>Il gioco non è ancora avviato. I team scelgono il loro hotel aprendo la pagina.</p><button id="go">Avvia il gioco</button>`;$("#go").onclick=start;$("#res").innerHTML="";return}
+ const st=G.status,sub=KEYS.filter(k=>D[k]&&D[k].round===G.round).length;
+ top.innerHTML=`<div class="hd"><div><h1>Consolle del docente</h1><small>Manche ${G.round+1} di 8 · ${MS[G.round]} · ${st==="open"?"aperta":st==="closed"?"chiusa":"conclusa"}</small></div></div>
+ <div class="c ev" style="margin-top:10px">Evento annunciato: <b style="font-size:16px;display:inline">${ANN[G.round][0]}</b> (${Math.round(ANN[G.round][1]*100)}%)</div>
+ ${st==="open"?`<h2>Decisioni ricevute: ${sub} su 3</h2><div class="w"><table><tr><th>Hotel</th><th>Stato</th></tr>${KEYS.map(k=>`<tr><td>${NAMES[k]}</td><td>${D[k]&&D[k].round===G.round?"inviata":"in attesa"}</td></tr>`).join("")}</table></div>
+ <h2>Imprevisto della manche (nascosto ai team)</h2><div class="row"><select id="shk"><option value="-1">Nessuno</option>${SH.map((x,j)=>`<option value="${j}"${j===shockSel?" selected":""}>${x[0]}</option>`).join("")}</select><button class="s" id="rnd">Estrai a sorte</button></div><div class="row"><button id="cls">Chiudi manche e calcola</button></div>`:""}
+ ${st==="closed"?`<div class="row"><button id="nx">${G.round>=7?"Concludi il gioco":"Apri la manche successiva"}</button></div>`:""}
+ <h2>Prova del gioco</h2><div class="row">${KEYS.map(k=>`<button class="s" data-v="${k}">Gioca come ${NAMES[k]}</button>`).join("")}</div><div class="row"><label style="margin:0"><input type="checkbox" id="tm"${testMode?" checked":""}> Decisioni casuali per i team che non inviano (solo prova)</label></div><div class="row"><button class="s" id="rst">${armed?"Conferma azzeramento":"Azzera il gioco"}</button></div>`;
+ const q=id=>$(id);top.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{viewAs=b.dataset.v;lastKey="";render()});if(q("#tm"))q("#tm").onchange=e=>testMode=e.target.checked;
+ if(q("#shk"))q("#shk").onchange=e=>shockSel=+e.target.value;
+ if(q("#rnd"))q("#rnd").onclick=()=>{const w=SH.map((x,j)=>j).filter(j=>SH[j][3]===2||SH[j][3]===(B[G.round].w?1:0));shockSel=Math.random()<.5?-1:w[Math.floor(Math.random()*w.length)];teacher()};
+ 
+ if(q("#cls"))q("#cls").onclick=async()=>{q("#cls").disabled=true;await close()};
+ if(q("#nx"))q("#nx").onclick=next;
+ if(q("#rst"))q("#rst").onclick=async()=>{if(!armed){armed=true;teacher();return}armed=false;for(const k of KEYS)await db.doc("teams/"+k).delete();try{await db.doc("game/comp").delete()}catch(e){}for(const id of DI){try{await db.doc("decisions/"+id).delete()}catch(e){}}await db.doc("game/state").delete()};
+ $("#res").innerHTML=repBtns()+board()+KEYS.map(k=>T[k]&&T[k].st?`<h2>${NAMES[k]}</h2><div class="g"><div class="c"><span>Reputazione</span><b>${T[k].st.rep.toFixed(2).replace(".",",")}</b></div><div class="c"><span>Notorietà</span><b>${Math.round(T[k].st.nt)}</b></div><div class="c"><span>Struttura</span><b>${Math.round(T[k].st.st)}</b></div><div class="c"><span>Clima</span><b>${Math.round(T[k].st.cl)}</b></div></div>`:"").join("");$("#res").querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{repSel=repSel===+b.dataset.r?-1:+b.dataset.r;teacher()})}
+</script></body></html>
